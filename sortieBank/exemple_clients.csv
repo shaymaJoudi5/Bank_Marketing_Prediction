@@ -1,0 +1,6 @@
+age,job,marital,education,default,balance,housing,loan,contact,day,month,duration,campaign,pdays,previous,poutcome
+29,technician,single,secondary,no,113,no,no,cellular,12,feb,328,2,183,4,success
+82,housemaid,married,primary,no,2140,no,no,telephone,14,apr,118,6,-1,0,unknown
+31,admin.,single,secondary,no,410,no,no,cellular,25,oct,182,1,185,1,success
+34,blue-collar,married,secondary,no,2305,yes,no,cellular,18,nov,301,1,-1,0,unknown
+38,services,married,secondary,no,4392,no,no,cellular,18,nov,23,2,110,2,failure

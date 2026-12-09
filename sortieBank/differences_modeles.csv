@@ -1,0 +1,4 @@
+Comparaison,Différence moyenne,IC 95 % bas,IC 95 % haut,Différence réelle ?
+Régression logistique − Random Forest,-0.03603912927742857,-0.051333578642809206,-0.019776415071708277,oui
+Régression logistique − Gradient Boosting,-0.05388476797087431,-0.07046189166396893,-0.03774663489736213,oui
+Random Forest − Gradient Boosting,-0.017845638693445742,-0.03162607240338376,-0.004750957434510996,oui
