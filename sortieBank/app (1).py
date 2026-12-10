@@ -356,6 +356,40 @@ def seuil_le_plus_rentable(nom_choisi, gain, cout):
     return float(t.loc[int(t["profit"].idxmax()), "seuil"])
 
 
+
+def barres_groupees(df, colonnes, titre, ylabel, taille=(5.2, 3.3), ymax=None):
+    """Barres groupées : une série par colonne, un groupe par ligne du tableau (1re colonne = nom)."""
+    import textwrap
+    tmp = df.set_index(df.columns[0])[colonnes].astype(float)
+    tmp.index = [textwrap.fill(str(i), 14) for i in tmp.index]
+    fig, ax = plt.subplots(figsize=taille)
+    tmp.plot(kind="bar", ax=ax, rot=0, color=[ACCENT, SUCCESS, WARNING, ACCENT_LIGHT, MUTED][:len(colonnes)],
+             width=0.78, edgecolor="white")
+    for conteneur in ax.containers:
+        ax.bar_label(conteneur, fmt="%.2f", fontsize=6.5, padding=1)
+    style_axes(ax, titre, None, ylabel)
+    ax.legend(frameon=False, fontsize=7.5)
+    plt.setp(ax.get_xticklabels(), fontsize=7.5)
+    ax.set_ylim(0, (ymax if ymax else float(tmp.values.max()) * 1.18))
+    montrer(fig)
+    return tmp
+
+
+@st.cache_data(show_spinner=False)
+def courbes_calibration(cle_modele, n_groupes=10):
+    """Courbe de calibration avant / après calibrage isotonique, calculée sur le jeu de test pour le modèle choisi."""
+    ref = reference_test(cle_modele)
+    cal = MODELES[cle_modele]["calibrateur"]
+    if ref is None or ref["y"] is None or cal is None:
+        return None
+    s, y = ref["scores"], ref["y"]
+    p = np.asarray(cal.predict(s), dtype=float)
+    groupes = pd.qcut(pd.Series(s).rank(method="first"), n_groupes, labels=False)
+    d = pd.DataFrame({"s": s, "p": p, "y": y, "g": groupes}).groupby("g").mean()
+    return {"brut": (d["s"].values, d["y"].values), "calibre": (d["p"].values, d["y"].values),
+            "brier_brut": float(np.mean((s - y) ** 2)), "brier_calibre": float(np.mean((p - y) ** 2))}
+
+
 # ---- effets locaux : « que se passe-t-il si cette variable changeait ? » ----
 
 def variables_modifiables(client, nom_choisi):
@@ -836,24 +870,54 @@ with onglets[1]:
 # ONGLET 3 : PERFORMANCE
 # ============================================================
 with onglets[2]:
-    tab1, tab2, tab3, tab4 = st.tabs(["Comparaison", "Importance", "Gains & déciles", "Intervalles de confiance"])
+    tab1, tab2, tab3, tab4 = st.tabs(["Comparaison", "Importance", "Déciles de score", "Intervalles de confiance"])
 
     with tab1:
         test_df = lire_csv("comparaison_modeles_test.csv")
-        if test_df is not None:
-            st.markdown("**Résultats sur le jeu de test**")
-            st.dataframe(test_df.round(3), hide_index=True, **STRETCH)
         cv_df = lire_csv("comparaison_validation_croisee.csv")
-        if cv_df is not None:
-            with st.expander("Validation croisée (apprentissage)"):
-                st.dataframe(cv_df.round(3), hide_index=True, **STRETCH)
         var_df = lire_csv("comparaison_variante.csv")
+        reg = lire_csv("reglage_hyperparametres.csv")
+
+        g1, g2 = st.columns(2)
+        with g1:
+            if test_df is not None:
+                vrais = test_df[~test_df.iloc[:, 0].astype(str).str.contains("Toujours")]
+                cols = [c for c in ["Précision", "Rappel", "F1"] if c in vrais.columns]
+                if cols:
+                    barres_groupees(vrais, cols, "Précision, rappel et F1 au seuil 0,5 (test)", "Valeur", ymax=1.0)
+                    i_f1 = vrais["F1"].astype(float).idxmax() if "F1" in vrais.columns else None
+                    lecture("Au seuil 0,5, ces modèles pondérés par classe appellent beaucoup de clients : bon rappel, précision modeste."
+                            + (f" Meilleur F1 : <b>{vrais.loc[i_f1, vrais.columns[0]]}</b>." if i_f1 is not None else "")
+                            + " Le seuil final du projet est ajusté ensuite (onglet Seuil & profit).")
+                with st.expander("Tableau : résultats sur le jeu de test"):
+                    st.dataframe(test_df.round(3), hide_index=True, **STRETCH)
+        with g2:
+            if cv_df is not None:
+                if {"Données", "Modèle", "PR-AUC"}.issubset(cv_df.columns):
+                    piv = cv_df.pivot(index="Modèle", columns="Données", values="PR-AUC").reset_index()
+                    barres_groupees(piv, [c for c in piv.columns if c != "Modèle"],
+                                    "PR-AUC en validation croisée (apprentissage)", "PR-AUC")
+                    lecture("Mesuré sur l'apprentissage par validation croisée : plus stable qu'un seul test. "
+                            "Garder toutes les variables est au moins aussi bon que d'en sélectionner.")
+                else:
+                    num_cv = cv_df.select_dtypes(include=np.number).columns.tolist()[:3]
+                    if num_cv:
+                        barres_groupees(cv_df, num_cv, "Validation croisée (apprentissage)", "Valeur")
+                with st.expander("Tableau : validation croisée"):
+                    st.dataframe(cv_df.round(3), hide_index=True, **STRETCH)
+
         if var_df is not None:
             st.markdown("**Modèle principal et variante sans mois ni jour**")
-            st.dataframe(var_df.round(3), hide_index=True, **STRETCH)
-            lecture("La variante coûte un peu de PR-AUC sur un test aléatoire, mais ne dépend pas du calendrier des campagnes passées : "
-                    "à privilégier pour une campagne future.")
-        reg = lire_csv("reglage_hyperparametres.csv")
+            cols_v = [c for c in ["PR-AUC (validation croisée)", "PR-AUC (test)", "Précision", "Rappel", "F1"] if c in var_df.columns]
+            v1, v2 = st.columns(2)
+            with v1:
+                if cols_v:
+                    barres_groupees(var_df, cols_v, "Modèle principal vs variante (test)", "Valeur", taille=(5.6, 3.3))
+            with v2:
+                lecture("La variante coûte un peu de PR-AUC sur un test aléatoire, car ce test récompense les variables de calendrier. "
+                        "Elle ne dépend pas du calendrier des campagnes passées : à privilégier pour une campagne future.")
+                with st.expander("Tableau : modèle principal et variante"):
+                    st.dataframe(var_df.round(3), hide_index=True, **STRETCH)
         if reg is not None:
             with st.expander("Réglage des hyperparamètres (notebook)"):
                 st.dataframe(reg.round(3), hide_index=True, **STRETCH)
@@ -882,32 +946,29 @@ with onglets[2]:
             st.info("`importance_variables.csv` introuvable.")
 
     with tab3:
-        gains = lire_csv("courbe_gains.csv")
         deciles = lire_csv("taux_par_decile.csv")
-        a1, a2 = st.columns(2)
-        with a1:
-            if gains is not None and gains.shape[1] >= 2:
-                fig, ax = plt.subplots(figsize=(5.0, 3.3))
-                x, y = gains.iloc[:, 0] * 100, gains.iloc[:, 1] * 100
-                ax.plot(x, y, color=ACCENT, linewidth=2.3, label="avec le modèle")
-                ax.plot([0, 100], [0, 100], "--", color=MUTED, label="au hasard")
-                ax.fill_between(x, y, x, alpha=0.12, color=ACCENT)
-                style_axes(ax, "Courbe de gains cumulés", "% de clients appelés", "% des souscripteurs trouvés")
-                ax.legend(frameon=False, fontsize=8)
-                montrer(fig)
-                lecture("Plus la courbe s'éloigne au-dessus de la diagonale, plus les vrais souscripteurs sont concentrés en tête de liste.")
-        with a2:
-            if deciles is not None:
-                col_taux = next((c for c in deciles.columns if "taux" in str(c).lower()), deciles.columns[-1])
-                vals = pd.to_numeric(deciles[col_taux], errors="coerce").fillna(0)
-                fig, ax = plt.subplots(figsize=(5.0, 3.3))
+        if deciles is not None:
+            col_taux = next((c for c in deciles.columns if "taux" in str(c).lower()), deciles.columns[-1])
+            vals = pd.to_numeric(deciles[col_taux], errors="coerce").fillna(0)
+            d1, d2 = st.columns(2)
+            with d1:
+                fig, ax = plt.subplots(figsize=(5.4, 3.4))
                 ax.bar(range(1, len(vals) + 1), vals, color=ACCENT, edgecolor="white")
-                ax.axhline(TAUX_BASE, color=DANGER, linestyle="--", label="moyenne")
-                style_axes(ax, "Taux par décile (1 = meilleurs scores)", "Décile", "Taux (%)")
+                ax.axhline(TAUX_BASE, color=DANGER, linestyle="--", label="moyenne (11,7 %)")
+                for i_, v_ in enumerate(vals):
+                    ax.text(i_ + 1, v_ + 0.8, f"{v_:.0f}", ha="center", fontsize=7.5, color=PRIMARY)
+                style_axes(ax, "Taux de souscription par décile de score", "Décile (1 = meilleurs scores)", "Taux (%)")
                 ax.legend(frameon=False, fontsize=8)
                 montrer(fig)
-                lecture(f"Le 1er décile atteint <b>{vals.iloc[0]:.0f} %</b> de souscription (<b>{vals.iloc[0] / TAUX_BASE:.1f} fois</b> la moyenne), "
-                        f"le dernier seulement {vals.iloc[-1]:.0f} % : le classement est fiable surtout en haut de liste.")
+            with d2:
+                lecture(f"Le 1er décile (les 10 % de clients les mieux classés) atteint <b>{vals.iloc[0]:.0f} %</b> de souscription, "
+                        f"soit <b>{vals.iloc[0] / TAUX_BASE:.1f} fois</b> la moyenne ; le dernier seulement {vals.iloc[-1]:.0f} %. "
+                        "Le classement est fiable surtout en haut de liste ; au milieu, les clients sont peu distingués.")
+                lecture("La courbe de gains cumulés (qui résume ces déciles) est dans la « Vue d'ensemble ».")
+                with st.expander("Tableau : taux par décile"):
+                    st.dataframe(deciles.round(2), hide_index=True, **STRETCH)
+        else:
+            st.info("`taux_par_decile.csv` introuvable.")
 
     with tab4:
         ic = lire_csv("intervalles_confiance_test.csv")
@@ -1011,19 +1072,30 @@ with onglets[3]:
             lecture("Chaque point est un objectif (rappel visé, F1, rentabilité). Chaque souscripteur supplémentaire coûte de plus en plus d'appels : "
                     "rendements décroissants.")
     with q2:
+        cc = courbes_calibration(nom_choisi)
         cal = lire_csv("calibration.csv")
         cal_apres = lire_csv("calibration_apres.csv")
-        if cal is not None and cal.shape[1] >= 2:
+        if cc is not None or (cal is not None and cal.shape[1] >= 2):
             fig, ax = plt.subplots(figsize=(5.2, 3.5))
-            ax.plot(cal.iloc[:, 0], cal.iloc[:, 1], "o-", color=ACCENT, markersize=4, label="score brut")
-            if cal_apres is not None and cal_apres.shape[1] >= 2:
-                ax.plot(cal_apres.iloc[:, 0], cal_apres.iloc[:, 1], "s-", color=SUCCESS, markersize=4, label="après calibrage")
+            if cc is not None:
+                ax.plot(*cc["brut"], "o-", color=ACCENT, markersize=4, label="score brut")
+                ax.plot(*cc["calibre"], "s-", color=SUCCESS, markersize=4, label="après calibrage isotonique")
+            else:
+                ax.plot(cal.iloc[:, 0], cal.iloc[:, 1], "o-", color=ACCENT, markersize=4, label="score brut")
+                if cal_apres is not None and cal_apres.shape[1] >= 2:
+                    ax.plot(cal_apres.iloc[:, 0], cal_apres.iloc[:, 1], "s-", color=SUCCESS, markersize=4, label="après calibrage isotonique")
             ax.plot([0, 1], [0, 1], "--", color=MUTED, label="calibration parfaite")
-            style_axes(ax, "Courbe de calibration", "Score moyen prédit", "Fréquence réelle")
+            style_axes(ax, "Courbe de calibration (jeu de test)", "Valeur prédite (moyenne par groupe de 10 %)", "Fréquence réelle de souscription")
             ax.legend(frameon=False, fontsize=8)
             montrer(fig)
-            lecture("Le score brut classe bien mais surestime les probabilités (effet de `class_weight`) : la courbe bleue est sous la diagonale. "
-                    "Le calibrage isotonique (vert) se rapproche de la diagonale et donne le « taux estimé » de l'onglet Prédiction.")
+            if cc is not None:
+                lecture(f"Le score brut (bleu) s'éloigne de la diagonale : il surestime les probabilités (effet de `class_weight`). "
+                        f"Après calibrage isotonique (vert), les points se rapprochent de la diagonale : erreur de Brier "
+                        f"<b>{fr(cc['brier_brut'], 3)} → {fr(cc['brier_calibre'], 3)}</b>. "
+                        "Le score calibré est le « taux estimé » de l'onglet Prédiction.")
+            else:
+                lecture("Le score brut classe bien mais surestime les probabilités (effet de `class_weight`) : la courbe bleue est loin de la diagonale. "
+                        "Pour voir la courbe après calibrage, ajoutez `clients_test.csv` (avec y) au dossier de l'application.")
 
 # ============================================================
 # ONGLET 5 : PREDICTION (résultats et graphiques en direct)
