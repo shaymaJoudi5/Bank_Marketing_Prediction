@@ -1,28 +1,67 @@
-# 🏦 Bank Marketing Prediction
+<h1 align="center">🏦 Bank Marketing Prediction</h1>
 
-> **In short (EN):** can a bank predict which clients will subscribe to a term deposit? This project follows the CRISP-DM method on the UCI *Bank Marketing* dataset (45,211 clients). A Gradient Boosting model with class weights reaches a test PR-AUC of **0.466** (about 4 times better than random). It lets the bank call about 13% of its clients and reach about 53% of the subscribers, and the decision threshold can be adapted to the cost of a call and the gain of a deposit. A Streamlit app demonstrates the model.
+<p align="center">
+  <b>Prédire quels clients vont souscrire à un dépôt à terme, pour mieux cibler les campagnes d'appels d'une banque</b>
+</p>
 
-Projet de Machine Learning réalisé à l'**Institut Supérieur de Gestion de Bizerte** (Université de Carthage), année universitaire 2026–2027.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/scikit--learn-1.6.1-F7931E?logo=scikitlearn&logoColor=white" alt="scikit-learn 1.6.1">
+  <img src="https://img.shields.io/badge/Streamlit-App-FF4B4B?logo=streamlit&logoColor=white" alt="Streamlit">
+  <img src="https://img.shields.io/badge/M%C3%A9thode-CRISP--DM-1E3A5F" alt="CRISP-DM">
+  <img src="https://img.shields.io/badge/Mod%C3%A8le-Gradient%20Boosting-0F766E" alt="Gradient Boosting">
+</p>
 
-**Auteurs :** Joudi Shayma et Bejaoui Roua
+<p align="center">
+  🎓 Institut Supérieur de Gestion de Bizerte, Université de Carthage · 2026-2027<br>
+  👩‍💻 Joudi Shayma · Bejaoui Roua
+</p>
 
 ---
 
-## 📌 Problématique
+## 📑 Sommaire
 
-Les campagnes de marketing direct d'une banque sont **coûteuses** (temps des conseillers, appels) et **peu efficaces** : seule une petite minorité de clients accepte l'offre. La question posée :
+1. [Présentation](#-présentation)
+2. [Résultats en un coup d'œil](#-résultats-en-un-coup-dœil)
+3. [Données](#-données)
+4. [Démarche](#-démarche)
+5. [Résultats détaillés](#-résultats-détaillés)
+6. [Application Streamlit](#️-application-streamlit)
+7. [Installation et lancement](#-installation-et-lancement)
+8. [Limites](#️-limites)
+9. [Références](#-références)
 
-> À partir des informations disponibles sur un client et sur la campagne de marketing, **peut-on prédire s'il souscrira à un dépôt à terme**, afin de mieux cibler les campagnes de la banque ?
+---
 
-C'est un problème de **classification binaire supervisée** (cible : le client a souscrit, oui / non).
+## 🎯 Présentation
+
+Une banque contacte ses clients par téléphone pour leur proposer un **dépôt à terme**, mais seule une petite minorité accepte (**11,7 %**). Chaque appel coûte du temps aux conseillers, et appeler tout le monde est peu rentable.
+
+**Problématique :** à partir des informations disponibles sur un client et sur la campagne de marketing, peut-on prédire s'il souscrira à un dépôt à terme, afin de mieux cibler les campagnes de la banque ?
+
+Il s'agit d'une **classification binaire supervisée** (le client a souscrit ou non).
 
 **Objectifs du projet**
 
-1. Identifier les facteurs associés à la souscription.
-2. Comparer plusieurs algorithmes de classification.
-3. Étudier le déséquilibre des classes et son effet sur les modèles.
-4. Étudier le seuil de décision.
-5. Proposer un scénario d'utilisation concret (application de démonstration).
+| | Objectif |
+|---|---|
+| 🔍 | Identifier les facteurs associés à la souscription |
+| ⚖️ | Comparer plusieurs algorithmes de classification |
+| 📉 | Étudier le déséquilibre des classes et son effet sur les modèles |
+| 🎚️ | Étudier le seuil de décision |
+| 🖥️ | Proposer un scénario d'utilisation concret, avec une application de démonstration |
+
+---
+
+## 🚀 Résultats en un coup d'œil
+
+| 🏆 Modèle retenu | 📈 PR-AUC (test) | 🎯 Seuil de décision | 📞 Clients appelés | ✅ Souscripteurs trouvés |
+|:---:|:---:|:---:|:---:|:---:|
+| **Gradient Boosting** | **0,466**<br>(hasard : 0,117) | **0,633** | **13 %** | **53 %** |
+
+- 💡 Avec le modèle, **les 10 % de clients les mieux classés souscrivent à 52,3 %**, contre 11,7 % sans modèle, soit **4,5 fois mieux**.
+- 💡 En appelant **30 % des clients**, on retrouve **71,6 % des souscripteurs**.
+- ⚠️ Le modèle aide à **prioriser** les appels, il ne prédit pas avec certitude : **47 % des souscripteurs** ne sont pas repérés au seuil retenu.
 
 ---
 
@@ -30,112 +69,125 @@ C'est un problème de **classification binaire supervisée** (cible : le client 
 
 | | |
 |---|---|
-| **Source** | [UCI Machine Learning Repository, *Bank Marketing* (ID 222)](https://archive.ics.uci.edu/dataset/222/bank+marketing), fichier `bank-full.csv` |
-| **Contenu** | Campagnes d'appels téléphoniques d'une banque portugaise (2008–2010) |
-| **Taille** | 45 211 clients, 17 variables (7 numériques, 9 catégorielles, 1 cible) |
-| **Cible** | `y` : le client a souscrit un dépôt à terme. **11,7 % de « yes »** (5 289) contre 88,3 % de « no » (39 922) |
-| **Qualité** | Aucune valeur manquante, aucun doublon ; les valeurs « unknown » sont gardées comme modalité à part |
+| 📦 **Source** | [UCI Machine Learning Repository, *Bank Marketing* (ID 222)](https://archive.ics.uci.edu/dataset/222/bank+marketing), fichier `bank-full.csv` |
+| 🏦 **Contexte** | Campagnes d'appels téléphoniques d'une banque portugaise, 2008-2010 |
+| 📏 **Taille** | **45 211 clients** et **17 variables** (7 numériques, 9 catégorielles, 1 cible) |
+| 🎯 **Cible** | `y` : le client a souscrit un dépôt à terme (**5 289 oui, 11,7 %** contre 39 922 non, 88,3 %) |
+| 🧹 **Qualité** | Aucune valeur manquante, aucun doublon ; les valeurs « unknown » sont gardées comme une modalité à part |
 
-> ⚠️ Le fichier de données n'est pas fourni dans ce dépôt : téléchargez `bank-full.csv` depuis le lien UCI ci-dessus.
-
----
-
-## 🔬 Démarche (CRISP-DM)
-
-Le projet suit les six phases de la méthodologie CRISP-DM, documentées dans le notebook et dans le rapport.
-
-| Phase | Ce qui a été fait |
-|---|---|
-| **1. Compréhension métier** | Domaine, problématique, objectifs, type de problème |
-| **2. Compréhension des données** | Statistiques, qualité des données, analyse exploratoire (V de Cramér, taux par modalité, relation en U avec l'âge) |
-| **3. Préparation** | Nettoyage, encodage One-Hot, standardisation, nouvelles variables, séparation 80 % / 20 % |
-| **4. Modélisation** | 3 modèles, validation croisée à 5 plis, gestion du déséquilibre, hyperparamètres, 4 expériences (A à D) |
-| **5. Évaluation** | Métriques adaptées, intervalles de confiance, seuil de décision, calibration, analyse des erreurs, robustesse |
-| **6. Déploiement** | Chaîne de traitement, scénario d'utilisation, application Streamlit, conditions d'utilisation |
-
-### Choix techniques principaux
-
-- **`duration` (durée de l'appel) est exclue.** Elle n'est connue qu'*après* l'appel : l'utiliser gonfle artificiellement le score (PR-AUC 0,601 au lieu de 0,434) mais empêche de choisir qui appeler.
-- **`pdays = -1`** est remplacé par un indicateur `jamais_contacte` (81,7 % des clients n'ont jamais été contactés).
-- **4 variables créées :** `jamais_contacte`, `groupe_age` (relation en U), `nb_prets`, `solde_negatif`.
-- **Valeurs aberrantes conservées :** les clients atypiques (Isolation Forest) souscrivent deux fois plus et leur retrait n'améliore pas le score.
-- **Toutes les variables gardées (58 colonnes)** : la sélection automatique fait perdre environ 0,04 de PR-AUC.
-- **Pas de fuite d'information :** séparation faite avant tout apprentissage, et encodage, standardisation et modèle regroupés dans un `Pipeline` scikit-learn ré-appris dans chaque pli.
-- **Déséquilibre :** `class_weight="balanced"` retenu. Même PR-AUC que sans correction (0,434 contre 0,437) mais rappel de 0,509 au lieu de 0,183, sans supprimer, copier ni inventer de données (sous-échantillonnage, sur-échantillonnage et SMOTE ont été comparés).
-- **Métrique principale : le PR-AUC**, adapté aux classes déséquilibrées (un modèle au hasard obtient 0,117). L'accuracy est trompeuse : un modèle qui répond toujours « no » a 88,3 %.
+⚠️ **Le fichier de données n'est pas dans ce dépôt** : il faut télécharger `bank-full.csv` depuis le lien UCI.
 
 ---
 
-## 🤖 Modèles et résultats
+## 🔬 Démarche
 
-### Modèles comparés (jeu de test, seuil 0,5)
+Le projet suit les **6 phases de CRISP-DM**, détaillées dans le notebook et dans le rapport.
+
+| Phase | | Contenu |
+|---|---|---|
+| **1** | 🧭 Compréhension métier | Contexte, problématique, objectifs, type de problème |
+| **2** | 🔎 Compréhension des données | Statistiques, qualité des données, analyse exploratoire |
+| **3** | 🛠️ Préparation des données | Nettoyage, encodage, standardisation, nouvelles variables, séparation 80 % / 20 % |
+| **4** | 🤖 Modélisation | 3 modèles, validation croisée à 5 plis, déséquilibre, hyperparamètres, 4 expériences |
+| **5** | 📏 Évaluation | Métriques, intervalles de confiance, seuil, calibration, analyse des erreurs |
+| **6** | 🚢 Déploiement | Chaîne de traitement, scénario d'utilisation, application Streamlit |
+
+### 🧠 Les choix techniques importants
+
+| Sujet | Décision | Pourquoi |
+|---|---|---|
+| ⏱️ **`duration`** (durée de l'appel) | **Exclue** | Elle n'est connue **qu'après l'appel**, donc inutilisable pour choisir qui appeler. La garder ferait passer le PR-AUC de 0,434 à 0,601, un score artificiel |
+| 📅 **`pdays = -1`** | Remplacé par l'indicateur `jamais_contacte` | 81,7 % des clients n'ont jamais été contactés ; -1 n'est pas une vraie durée |
+| ✨ **Nouvelles variables** | `jamais_contacte`, `groupe_age`, `nb_prets`, `solde_negatif` | Le taux de souscription suit une **courbe en U** selon l'âge (24 % chez les 18-25 ans, 9 % entre 36 et 55 ans, 43 % au-dessus de 65 ans) |
+| 🔀 **Valeurs aberrantes** | **Conservées** | Les clients atypiques souscrivent 2 fois plus ; les retirer n'améliore pas le score |
+| 🧮 **Sélection de variables** | **Les 58 colonnes gardées** | La sélection automatique fait perdre environ 0,04 de PR-AUC |
+| 🔒 **Fuite d'information** | Évitée | Séparation faite **avant** tout apprentissage ; encodage, standardisation et modèle regroupés dans un `Pipeline` réappris dans chaque pli |
+| ⚖️ **Déséquilibre** | `class_weight="balanced"` | Même PR-AUC que sans correction (0,434 contre 0,437) mais rappel de **0,509 au lieu de 0,183**, sans supprimer, copier ni inventer de données |
+| 📐 **Métrique principale** | **PR-AUC** | Adapté aux classes déséquilibrées. L'accuracy est trompeuse : toujours répondre « no » donne 88,3 % |
+
+---
+
+## 🧪 Résultats détaillés
+
+### 🤖 Comparaison des modèles
+
+Jeu de test : 9 043 clients, seuil de 0,5.
 
 | Modèle | Précision | Rappel | F1 | AUC | PR-AUC [IC 95 %] |
-|---|---|---|---|---|---|
+|---|:---:|:---:|:---:|:---:|:---:|
 | Régression logistique | 0,284 | 0,635 | 0,392 | 0,777 | 0,412 [0,383 ; 0,446] |
 | Random Forest | 0,467 | 0,482 | 0,474 | 0,798 | 0,449 [0,418 ; 0,483] |
-| **Gradient Boosting (retenu)** | 0,349 | 0,640 | 0,452 | **0,804** | **0,466** [0,433 ; 0,500] |
+| 🏆 **Gradient Boosting** | 0,349 | 0,640 | 0,452 | **0,804** | **0,466** [0,433 ; 0,500] |
 | Toujours « no » | 0 | 0 | 0 | 0,500 | 0,117 |
 
-**Modèle retenu : Gradient Boosting**, meilleur PR-AUC en validation croisée, avantage modeste mais visible sur le test (+0,018 sur le Random Forest), et environ 2 s d'entraînement contre 16 s. Réglages : taux d'apprentissage 0,1, profondeur 6, 31 feuilles maximum, 200 itérations, 50 observations minimum par feuille.
+🏆 **Pourquoi le Gradient Boosting ?** Meilleur PR-AUC en validation croisée, avantage modeste mais visible sur le test (**+0,018** sur le Random Forest) et un entraînement **8 fois plus rapide** (2 s contre 16 s).
 
-> Le gain apporté par le réglage des hyperparamètres est au plus de 0,005 de PR-AUC : **le plafond de performance vient des données, pas des hyperparamètres.**
+⚙️ **Réglages retenus :** taux d'apprentissage 0,1 · profondeur 6 · 31 feuilles maximum · 200 itérations · 50 observations minimum par feuille.
 
-### Seuil de décision
+💡 Le réglage des hyperparamètres n'apporte que **0,005 de PR-AUC au plus** : la performance est limitée par les données, pas par les réglages.
 
-Le seuil qui maximise le F1 (choisi en validation croisée, sans toucher au test) est **0,633**. Il donne sur le test une précision de 0,467, un rappel de 0,534 et un F1 de 0,498. Le bon seuil dépend toutefois du coût d'un appel et du gain d'un dépôt (hypothèses d'illustration : gain = 10, coût = 1) :
+### 🎚️ Le seuil de décision
 
-| Point de fonctionnement | Seuil | Clients appelés | Rappel | Précision | Profit par client |
-|---|---|---|---|---|---|
+Le seuil qui maximise le F1 est **0,633** (choisi en validation croisée, sans utiliser le test). Sur le test : précision **0,467**, rappel **0,534**, F1 **0,498**.
+
+Mais le bon seuil **dépend du coût d'un appel et du gain d'un dépôt**. Voici six façons de décider (gain = 10, coût = 1, valeurs d'illustration) :
+
+| Point de fonctionnement | Seuil | 📞 Clients appelés | ✅ Rappel | 🎯 Précision | 💰 Profit par client |
+|---|:---:|:---:|:---:|:---:|:---:|
 | Seuil F1 | 0,633 | 13 % | 53 % | 47 % | 0,491 |
 | Seuil par défaut | 0,500 | 21 % | 64 % | 35 % | 0,534 |
-| Seuil rentable | 0,450 | 28 % | 70 % | 30 % | 0,544 |
+| 💎 **Seuil rentable** | **0,450** | **28 %** | **70 %** | **30 %** | **0,544** |
 | Cible 70 % des souscripteurs | 0,429 | 31 % | 72 % | 27 % | 0,533 |
 | Cible 80 % des souscripteurs | 0,342 | 45 % | 81 % | 21 % | 0,498 |
 | Cible 90 % des souscripteurs | 0,252 | 66 % | 90 % | 16 % | 0,393 |
 
-Plus on veut retrouver de souscripteurs, plus chaque souscripteur supplémentaire coûte d'appels (rendements décroissants).
+📉 **Rendements décroissants :** retrouver 90 % des souscripteurs oblige à appeler 66 % des clients, avec seulement 16 % de réussite.
 
-### Scénario d'utilisation
+### 📞 Scénario d'utilisation
 
-En classant les clients par score décroissant, la banque peut n'appeler que les mieux classés (jeu de test) :
+La banque classe ses clients par score décroissant et n'appelle que les mieux classés :
 
 | Clients appelés | Souscripteurs trouvés | Taux de réussite des appels |
-|---|---|---|
-| 10 % | 44,7 % | 52,3 % (contre 11,7 % sans modèle) |
-| 20 % | 63,0 % | 36,9 % |
-| 30 % | 71,6 % | 27,9 % |
+|:---:|:---:|:---:|
+| **10 %** | 44,7 % | **52,3 %** |
+| **20 %** | 63,0 % | 36,9 % |
+| **30 %** | 71,6 % | 27,9 % |
+| 100 % (sans modèle) | 100 % | 11,7 % |
 
-### Facteurs les plus importants
+### 🔑 Facteurs les plus importants
 
-Importance par permutation : **`month`**, **`poutcome`** (résultat de la campagne précédente) et **`contact`** dominent, suivis de `day`, `nb_prets`, `campaign` et `age`. Les taux de souscription sont de 64,7 % après un succès de la campagne précédente contre 9,2 % sans historique, et la relation avec l'âge est **en U** (24,0 % chez les 18-25 ans, 9,4 % entre 36 et 55 ans, 42,6 % chez les plus de 65 ans).
+1. 📆 **`month`** : le mois du contact
+2. 🔁 **`poutcome`** : le résultat de la campagne précédente (64,7 % de souscription après un succès, contre 9,2 % sans historique)
+3. ☎️ **`contact`** : le type de contact
 
-### Calibration et robustesse
+Viennent ensuite le jour du mois, le nombre de crédits, le nombre de contacts de la campagne et l'âge.
 
-- Les scores bruts **ne sont pas des probabilités** (un score de 0,86 correspond à environ 52 % de souscriptions). Un calibrateur isotonique les convertit en taux estimés (score de Brier de 0,156 à 0,080) ; le classement reste fiable.
-- La part de « yes » varie dans le temps (6,7 % puis 31,6 %). Une **variante sans `month` ni `day`** (PR-AUC 0,415, F1 0,426) est proposée pour une campagne future.
+### 🧭 Calibration et robustesse
+
+- 📊 **Les scores ne sont pas de vraies probabilités** : un score de 0,86 correspond à environ 52 % de souscriptions. Un calibrateur isotonique les convertit en taux estimés (score de Brier de **0,156 à 0,080**) sans changer le classement.
+- 🕰️ **La part de « yes » change dans le temps** (6,7 % parmi les 80 % premiers clients, **31,6 %** parmi les 20 % derniers) : les résultats sont probablement optimistes pour une campagne future. Une **variante sans `month` ni `day`** est proposée (PR-AUC 0,415, F1 0,426 sur le test).
 
 ---
 
-## 🖥️ Application de démonstration (Streamlit)
+## 🖥️ Application Streamlit
 
 L'application permet de :
 
-- explorer les données et les résultats du modèle ;
-- scorer **un client** (formulaire) ou **une liste de clients** (fichier CSV) ;
-- choisir le modèle (principal ou variante sans calendrier) et régler le seuil (F1, le plus rentable ou manuel) ;
-- saisir le **gain d'un dépôt** et le **coût d'un appel** pour voir le profit ;
-- consulter les graphiques clés, chacun accompagné d'une courte interprétation.
+- 📊 **explorer** les données et les résultats du modèle ;
+- 👤 **scorer un client** avec un formulaire, ou 📁 **une liste de clients** avec un fichier CSV ;
+- 🔀 **choisir le modèle** (principal ou variante sans calendrier) ;
+- 🎚️ **régler le seuil** (F1, le plus rentable ou manuel) ;
+- 💰 **saisir le gain d'un dépôt et le coût d'un appel** pour voir le profit.
 
 Elle affiche un **indice de score** pour classer les clients et un **taux de souscription estimé** (score calibré).
 
-Sur les 9 043 clients du jeu de test au seuil de 0,50, elle indique 1 940 clients à appeler, 677 souscripteurs retrouvés, une précision de 34,9 % et un rappel de 64,0 %, ce qui coïncide avec le notebook.
+✅ Sur les 9 043 clients du jeu de test, au seuil de 0,5, elle indique **1 940 clients à appeler** et **677 souscripteurs retrouvés** (précision 34,9 %, rappel 64,0 %), ce qui correspond exactement aux chiffres du notebook.
 
 ---
 
-## 🚀 Installation et exécution
+## 🔧 Installation et lancement
 
-### 1. Cloner le dépôt et installer les dépendances
+**1. Cloner le dépôt et installer les dépendances**
 
 ```bash
 git clone <url-du-depot>
@@ -143,62 +195,60 @@ cd <nom-du-depot>
 pip install -r requirements.txt
 ```
 
-> ⚠️ **La version de scikit-learn doit être exactement celle utilisée à l'entraînement (1.6.1).** Le modèle est un fichier `joblib` : une autre version peut le rendre illisible ou fausser les prédictions. Choisissez une version de Python compatible avec scikit-learn 1.6.1.
+⚠️ **La version de scikit-learn doit être exactement `1.6.1`**, celle utilisée pour entraîner le modèle. Le modèle est un fichier `joblib` : une autre version peut le rendre illisible ou fausser les prédictions. Il faut aussi une version de Python compatible avec scikit-learn 1.6.1.
 
-### 2. Lancer l'application
+**2. Lancer l'application**
 
 ```bash
 streamlit run app.py
 ```
 
-Les fichiers `modele_bank_marketing.joblib` et les fichiers `.csv` des graphiques doivent se trouver dans le même dossier que `app.py`.
+Le fichier `modele_bank_marketing.joblib` et les fichiers `.csv` utilisés par les graphiques doivent être dans le même dossier que `app.py`.
 
-### 3. Rejouer le notebook (optionnel)
+**3. Rejouer le notebook (facultatif)**
 
-Le notebook est conçu pour **Google Colab** : ouvrez-le, chargez `bank-full.csv` quand il le demande et exécutez les cellules dans l'ordre. Les graines aléatoires sont fixées (`RANDOM_STATE = 42`). Il régénère le modèle et les fichiers utilisés par l'application (dossier `sortie_streamlit`).
+Le notebook est écrit pour **Google Colab** : ouvrez-le, chargez `bank-full.csv` quand il le demande et exécutez les cellules dans l'ordre. Les graines aléatoires sont fixées (`RANDOM_STATE = 42`) et le notebook régénère le modèle et les fichiers de l'application.
 
-Les chiffres de ce README correspondent à l'exécution présentée dans le rapport (scikit-learn 1.6.1, pandas 2.2.3) ; avec d'autres versions, de légères différences sont possibles, mais les conclusions ne changent pas.
+Les chiffres de ce README correspondent à l'exécution présentée dans le rapport (scikit-learn 1.6.1 et pandas 2.2.3) ; avec d'autres versions, de légères différences sont possibles, mais les conclusions ne changent pas.
 
----
-
-## 📁 Structure du dépôt
-
-> Adaptez les noms de fichiers à ceux de votre dépôt.
+### 📁 Contenu du dépôt
 
 ```
-├── README.md
-├── app.py                              # application Streamlit
-├── requirements.txt                    # dépendances (scikit-learn en version exacte)
-├── modele_bank_marketing.joblib        # modèle entraîné (pipeline + calibrateur + variante)
-├── clients_test.csv                    # clients du jeu de test, jamais vus à l'entraînement
-├── *.csv                               # données des graphiques de l'application
-├── Bank_Marketing_ML_final_propre.ipynb  # notebook complet (phases 1 à 6)
-└── Rapport_de_projet_ML.docx           # rapport de projet
+README.md
+app.py                                  application Streamlit
+requirements.txt                        dépendances
+modele_bank_marketing.joblib            modèle entraîné
+clients_test.csv                        clients du jeu de test (jamais vus à l'entraînement)
+*.csv                                   données des graphiques de l'application
+Bank_Marketing_ML_final_propre.ipynb    notebook (phases 1 à 6)
+Rapport_de_projet_ML.docx               rapport de projet
 ```
 
 ---
 
 ## ⚠️ Limites
 
-1. **Un seul jeu de test** : l'incertitude est d'environ ±0,03 sur le PR-AUC ; des écarts de 0,01 entre modèles ne sont pas fiables.
-2. **Performance probablement optimiste pour une campagne future** (la part de « yes » change fortement dans le temps).
-3. **47 % des souscripteurs échappent au modèle**, surtout ceux sans historique de contact : les variables disponibles ne suffisent pas à les repérer.
-4. **Données anciennes et locales** (Portugal, 2008–2010, période de crise financière).
-5. `campaign` compte aussi le contact en cours, ce qui est légèrement avantageux par rapport à une décision prise avant tout appel.
-6. Le modèle est un **outil d'aide à la décision** qui sert à prioriser les appels : il ne prédit pas avec certitude.
+| | Limite |
+|---|---|
+| 🎲 | **Un seul jeu de test** : l'incertitude sur le PR-AUC est d'environ ±0,03, donc un écart de 0,01 entre deux modèles n'est pas fiable |
+| 🕰️ | **Performances probablement optimistes pour une campagne future**, car la part de « yes » varie beaucoup dans le temps |
+| 🙈 | **47 % des souscripteurs échappent au modèle**, surtout ceux sans historique de contact : les variables disponibles ne suffisent pas à les repérer |
+| 🌍 | **Données anciennes et locales** (Portugal, 2008-2010, période de crise financière) |
+| 🔢 | `campaign` compte aussi le contact en cours, ce qui est un léger avantage par rapport à une décision prise avant tout appel |
+| 🧭 | Le modèle est une **aide à la décision** pour prioriser les appels, pas un prédicteur certain |
 
-**Perspectives :** valider sur des campagnes récentes de la banque, tester une validation chronologique et d'autres modèles, et intégrer les coûts réels d'un appel et d'un dépôt.
+🔭 **Pistes d'amélioration :** valider le modèle sur des campagnes récentes de la banque, tester une validation chronologique et d'autres algorithmes, et utiliser les vrais coûts d'un appel et d'un dépôt.
 
 ---
 
 ## 📚 Références
 
-- UCI Machine Learning Repository, *Bank Marketing* (ID 222) : <https://archive.ics.uci.edu/dataset/222/bank+marketing>
-- Moro, S., Cortez, P., Rita, P. (2014). *A data-driven approach to predict the success of bank telemarketing.* Decision Support Systems, 62, 22-31.
+- UCI Machine Learning Repository, *Bank Marketing* (ID 222) : https://archive.ics.uci.edu/dataset/222/bank+marketing
+- Moro, S., Cortez, P., Rita, P. (2014). A data-driven approach to predict the success of bank telemarketing. *Decision Support Systems*, 62, 22-31.
 - Chapman, P. et al. (2000). *CRISP-DM 1.0 : Step-by-step data mining guide.*
 
 ---
 
-## 🤖 Utilisation de l'intelligence artificielle
+## 🤝 Utilisation de l'IA
 
-Un assistant d'IA (Claude, d'Anthropic) a été utilisé comme aide pour structurer le projet, relire du code et suggérer des pistes d'analyse. Tous les résultats ont été exécutés, vérifiés et compris par les membres du groupe.
+Un outil d'intelligence artificielle (Claude, d'Anthropic) a été utilisé comme aide pour structurer le projet et relire le code. Tous les résultats ont été exécutés, vérifiés et compris par les membres du groupe.
